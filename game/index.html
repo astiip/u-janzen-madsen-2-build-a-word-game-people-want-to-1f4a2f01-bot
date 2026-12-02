@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TAILWIND — a last-letter word chain game</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: #0e2a3a; color: #f2ede3;
+    font-family: Georgia, "Times New Roman", serif;
+    display: flex; justify-content: center; padding: 18px;
+  }
+  .card {
+    width: 100%; max-width: 880px; background: #fdf8ec; color: #20303a;
+    border-radius: 18px; padding: 28px 34px 24px; box-shadow: 0 12px 40px rgba(0,0,0,.45);
+  }
+  h1 { margin: 0; font-size: 52px; letter-spacing: 4px; color: #0e5a6d; text-align: center; }
+  .tagline { text-align: center; font-size: 20px; font-style: italic; color: #5a6b74; margin: 4px 0 18px; }
+  h2 { color: #0e5a6d; font-size: 26px; margin: 18px 0 8px; }
+  .rules { font-size: 19px; line-height: 1.5; }
+  .rules b { color: #b3541e; }
+  .twist {
+    background: #ffe9b8; border: 2px dashed #d98e1f; border-radius: 12px;
+    padding: 12px 16px; font-size: 19px; line-height: 1.45; margin: 14px 0;
+  }
+  .example { font-size: 22px; text-align: center; margin: 12px 0; letter-spacing: 1px; }
+  .example b { color: #0e5a6d; }
+  .example .arrow { color: #b3541e; font-weight: bold; }
+  button {
+    font-family: inherit; font-size: 22px; font-weight: bold; cursor: pointer;
+    background: #0e5a6d; color: #fff; border: none; border-radius: 12px;
+    padding: 12px 34px; display: block; margin: 18px auto 6px;
+  }
+  button:hover { background: #12748c; }
+  button.ghost { background: #e8e0cd; color: #20303a; font-size: 17px; padding: 8px 20px; }
+  .best { text-align: center; color: #5a6b74; font-size: 16px; }
+  .topbar { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; }
+  .topbar .score { font-size: 30px; font-weight: bold; color: #0e5a6d; }
+  .topbar .score small { font-size: 14px; color: #5a6b74; font-weight: normal; }
+  .pill { background: #e8e0cd; border-radius: 999px; padding: 5px 14px; font-size: 17px; }
+  .clockwrap { margin-left: auto; text-align: right; }
+  .clock { font-size: 30px; font-weight: bold; }
+  .clockbar-bg { width: 170px; height: 10px; background: #e0d6bd; border-radius: 6px; overflow: hidden; margin-top: 4px; }
+  .clockbar { height: 100%; background: #2e9e5b; }
+  .clockbar.low { background: #c0392b; }
+  .gust { font-size: 18px; margin: 12px 0 4px; }
+  .gust b { color: #b3541e; letter-spacing: 4px; font-size: 22px; }
+  .playgrid { display: grid; grid-template-columns: 1fr 300px; gap: 22px; margin-top: 10px; }
+  .chain { background: #fff; border: 2px solid #d8cdb2; border-radius: 12px; padding: 10px 14px; min-height: 260px; max-height: 470px; overflow-y: auto; }
+  .word { font-size: 19px; line-height: 1.05; padding: 1px 0; }
+  .word b { letter-spacing: 2px; }
+  .word.current b { color: #b3541e; }
+  .word .link { display: block; font-size: 11px; color: #8a97a0; font-style: italic; }
+  .need { font-size: 22px; margin: 10px 0 6px; }
+  .need b { font-size: 34px; color: #b3541e; background: #ffe9b8; border-radius: 10px; padding: 2px 14px; }
+  form { display: flex; gap: 10px; }
+  input {
+    flex: 1; font-family: inherit; font-size: 24px; letter-spacing: 2px; text-transform: uppercase;
+    padding: 10px 14px; border: 3px solid #0e5a6d; border-radius: 12px; background: #fff; color: #20303a;
+  }
+  input.bad { border-color: #c0392b; background: #fdecea; }
+  form button { margin: 0; padding: 10px 22px; }
+  .feedback { font-size: 19px; line-height: 1.4; margin-top: 12px; min-height: 52px; }
+  .feedback.good { color: #1e7a46; font-weight: bold; }
+  .side { font-size: 17px; line-height: 1.5; color: #5a6b74; }
+  .side b { color: #20303a; }
+  .final { text-align: center; }
+  .final .big { font-size: 64px; font-weight: bold; color: #0e5a6d; margin: 6px 0; }
+  .final .verdict { font-size: 26px; font-style: italic; color: #b3541e; }
+  .stats { display: flex; gap: 14px; justify-content: center; margin: 16px 0; flex-wrap: wrap; }
+  .stat { background: #e8e0cd; border-radius: 12px; padding: 10px 18px; font-size: 17px; }
+  .stat b { display: block; font-size: 28px; color: #0e5a6d; }
+  .final-chain { font-size: 19px; line-height: 1.6; background: #fff; border: 2px solid #d8cdb2; border-radius: 12px; padding: 12px 16px; }
+  .keys { font-size: 15px; color: #8a97a0; text-align: center; margin-top: 14px; }
+</style>
+</head>
+<body>
+<div class="card">
+
+  <!-- HOW TO PLAY -->
+  <section id="screen-howto">
+    <h1>TAILWIND</h1>
+    <p class="tagline">A last-letter word chain — ride the tail of each word into the next.</p>
+    <div class="twist"><b>The twist:</b> every word you play must start with the <b>last letter</b> of the word before it — and the wind pays extra. Words holding a <b>gust letter</b> earn +25, brave tails (J, Q, V, X, Z) earn +20, and every unbroken streak adds +5 more.</div>
+    <p class="example"><b>APPLE</b> <span class="arrow">→</span> <b>EAGLE</b> <span class="arrow">→</span> <b>EGG</b> <span class="arrow">→</span> <b>GRAPE</b> …</p>
+    <h2>How to play</h2>
+    <p class="rules">1. You get a start word and <b>90 seconds</b> on the clock.<br>
+    2. Type a word that starts with the last letter of the chain's tail word, then press <b>Enter</b> or <b>Play word</b>.<br>
+    3. Words must be in the game's word list, at least 3 letters, and never repeated.<br>
+    4. A wrong guess breaks your streak — the chain keeps its tail, so try again.<br>
+    5. When the clock hits zero, your chain is scored. Play again to beat it.</p>
+    <h2>Controls</h2>
+    <p class="rules">Keyboard: type the word, <b>Enter</b> to play it. Mouse: click the buttons. That is all — no install, no network.</p>
+    <button id="start-btn" type="button">▶ Start a round</button>
+    <p class="best" id="best-line"></p>
+  </section>
+
+  <!-- PLAY -->
+  <section id="screen-play" hidden>
+    <div class="topbar">
+      <span class="score"><small>SCORE</small> <span id="score">0</span></span>
+      <span class="pill" id="chain-count">0 words</span>
+      <span class="pill" id="streak">🔥 0</span>
+      <span class="clockwrap"><span class="clock" id="clock">1:30</span><span class="clockbar-bg"><span class="clockbar" id="clockbar" style="width:100%"></span></span></span>
+    </div>
+    <p class="gust">💨 Gust letters pay +25: <b id="gust-letters">E R T</b></p>
+    <div class="playgrid">
+      <div>
+        <p class="need">Next word starts with <b id="need-letter">E</b></p>
+        <form id="guess-form"><input id="guess" type="text" autocomplete="off" maxlength="12" placeholder="Word starting with E…"><button type="submit">Play word</button></form>
+        <p class="feedback" id="feedback"></p>
+      </div>
+      <div class="side">
+        <b>Your chain</b> — each word's tail feeds the next word's head. Long words score more (10 points a letter); a word ending in J, Q, V, X or Z pays a +20 brave-tail bonus.
+        <div class="chain" id="chain" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <p class="keys">Type a word + Enter &nbsp;·&nbsp; 90 seconds &nbsp;·&nbsp; no repeats &nbsp;·&nbsp; words from the game's own list</p>
+  </section>
+
+  <!-- END -->
+  <section id="screen-over" hidden>
+    <div class="final">
+      <h2>Time! Your chain is done.</h2>
+      <div class="big"><span id="final-score">0</span> <span style="font-size:26px">points</span></div>
+      <p class="verdict" id="final-verdict"></p>
+      <div class="stats">
+        <span class="stat"><b id="stat-words">0</b>words played</span>
+        <span class="stat"><b id="stat-longest">—</b>longest word</span>
+        <span class="stat"><b id="stat-streak">0</b>best streak</span>
+      </div>
+      <p class="final-chain" id="final-chain"></p>
+      <button id="again-btn" type="button">↻ Play again</button>
+      <button id="howto-btn" type="button" class="ghost">How to play</button>
+    </div>
+  </section>
+
+</div>
+<p id="status" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
